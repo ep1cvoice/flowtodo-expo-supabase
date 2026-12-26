@@ -123,6 +123,22 @@ Use `bun run test`, not `bun test`: that one is Bun's own runner, not Jest.
 Stack: **Jest** + **jest-expo** + **@testing-library/react-native**.  
 Current must-have coverage: auth validation (+ login smoke test), network errors, task/Pomodoro mappers, filtered reorder, offline banner.
 
+### E2E
+
+Two [Playwright](https://playwright.dev) tests in `e2e/` click through the web build against a real local Supabase: sign up → log out → log in → tasks decrypt, and create → edit → complete → reload. CI runs them on every PR.
+
+To run them locally you need [Docker](https://docs.docker.com/get-docker/) running:
+
+```bash
+bunx playwright install chromium   # once
+bun run e2e:db                     # start the local Supabase and apply the migrations
+bun run e2e:build                  # rebuild after changing app code
+bun run e2e                        # add --ui to watch the steps
+bunx supabase stop                 # when finished
+```
+
+The hosted project from `.env` is never used: the build takes its URL and key from the local Supabase, and the test browser cannot reach any other host.
+
 ## Checks and CI
 
 Run the same checks as CI before opening a PR:

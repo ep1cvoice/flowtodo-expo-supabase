@@ -27,3 +27,25 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+
+  # Real browser, real Supabase: started in Docker from `supabase/migrations` and thrown away
+  # with the runner. The hosted project is never touched, so no secrets are needed.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run e2e:db
+      - run: bun run e2e:build
+      - run: bun run e2e
+      # Screens and a step-by-step trace of whatever failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
