@@ -125,7 +125,12 @@ Current must-have coverage: auth validation (+ login smoke test), network errors
 
 ### E2E
 
-Two [Playwright](https://playwright.dev) tests in `e2e/` click through the web build against a real local Supabase: sign up → log out → log in → tasks decrypt, and create → edit → complete → reload. CI runs them on every PR.
+[Playwright](https://playwright.dev) tests in `e2e/` click through the web build against a real local Supabase. CI runs them on every PR.
+
+- `auth`: sign up → log out → log in, also on a new device → tasks decrypt
+- `tasks`: create → edit → complete → reload → everything is still there
+- `offline`: create a task offline → reconnect → it reaches the server
+- `pomodoro`: the Pomodoro screen opens from Settings
 
 To run them locally you need [Docker](https://docs.docker.com/get-docker/) running:
 

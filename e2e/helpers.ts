@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { DEMO_TASKS } from '@/features/tasks/lib/demoSeed';
 import { strings } from '@/shared/lib/strings';
 
@@ -70,12 +70,26 @@ export async function andSync(page: Page, change: () => Promise<void>) {
   await expect(page.getByRole('button', { name: strings.sync.upToDate })).toBeVisible();
 }
 
-export async function createTask(page: Page, title: string, description: string) {
-  await andSync(page, async () => {
-    await createTaskButton(page).click();
-    await page.getByLabel(strings.tasks.taskTitleInput).fill(title);
-    await page.getByLabel(strings.tasks.taskDescription).fill(description);
-    await page.getByText(strings.form.addTask, { exact: true }).click();
-    await expect(taskRow(page, title)).toBeVisible();
-  });
+/** Fills in the create sheet; the task shows up in the list, with or without a connection. */
+export async function addTask(page: Page, title: string, description: string) {
+  await createTaskButton(page).click();
+  await page.getByLabel(strings.tasks.taskTitleInput).fill(title);
+  await page.getByLabel(strings.tasks.taskDescription).fill(description);
+  await page.getByText(strings.form.addTask, { exact: true }).click();
+  await expect(taskRow(page, title)).toBeVisible();
+}
+
+export const createTask = (page: Page, title: string, description: string) =>
+  andSync(page, () => addTask(page, title, description));
+
+/**
+ * Logs in from a clean browser: no local database, no cached key. Whatever shows up there came
+ * from Supabase and was decrypted with nothing but the password.
+ */
+export async function logInOnNewDevice(browser: Browser, user: TestUser) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/');
+  await logIn(page, user);
+  return page;
 }
