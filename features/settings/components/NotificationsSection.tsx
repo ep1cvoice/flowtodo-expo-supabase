@@ -13,6 +13,7 @@ import {
 } from '@/features/pomodoro/lib/notifications/preferences';
 import { sendTestNotification } from '@/features/pomodoro/lib/notifications';
 import { isOngoingTimerSupported } from '@/features/pomodoro/lib/ongoingTimer';
+import { needsHomeScreenInstall } from '@/features/push/lib/webPush';
 import type { NotificationPermissionState } from '@/features/pomodoro/lib/notifications/types';
 import { useToast } from '@/shared/providers/ToastContext';
 import { isWeb } from '@/shared/lib/platform';
@@ -24,7 +25,11 @@ interface NotificationsSectionProps {
 
 // Why a test notification could not be shown, for each permission state but `granted`.
 function testFailureMessage(state: NotificationPermissionState): string {
-  if (state === 'unsupported') return strings.pomodoro.notificationsUnsupported;
+  if (state === 'unsupported') {
+    return needsHomeScreenInstall()
+      ? strings.pomodoro.notificationsAddToHomeScreen
+      : strings.pomodoro.notificationsUnsupported;
+  }
   if (state === 'denied') {
     return isWeb
       ? strings.pomodoro.notificationsBlockedWeb
@@ -41,7 +46,9 @@ export default function NotificationsSection({ open, onToggle }: NotificationsSe
   const exactAlarm = useExactAlarmPermission();
   const [testing, setTesting] = useState(false);
 
-  const view = state ? describeNotificationPermission(state, promptSuppressed, isWeb) : null;
+  const view = state
+    ? describeNotificationPermission(state, promptSuppressed, isWeb, needsHomeScreenInstall())
+    : null;
   const action =
     view?.action === 'request'
       ? { label: strings.pomodoro.notificationsEnable, onPress: () => void request() }

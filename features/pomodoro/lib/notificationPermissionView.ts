@@ -13,7 +13,9 @@ export interface NotificationPermissionView {
 export function describeNotificationPermission(
   state: NotificationPermissionState,
   promptSuppressed: boolean,
-  isWeb: boolean
+  isWeb: boolean,
+  /** iOS Safari tab: notifications need "Add to Home Screen" first. */
+  needsInstall = false
 ): NotificationPermissionView {
   switch (state) {
     case 'granted':
@@ -24,7 +26,12 @@ export function describeNotificationPermission(
         ? { text: strings.pomodoro.notificationsBlockedWeb, action: null }
         : { text: strings.pomodoro.notificationsBlockedNative, action: 'openSettings' };
     case 'unsupported':
-      return { text: strings.pomodoro.notificationsUnsupported, action: null };
+      return {
+        text: needsInstall
+          ? strings.pomodoro.notificationsAddToHomeScreen
+          : strings.pomodoro.notificationsUnsupported,
+        action: null,
+      };
     default:
       return {
         text: promptSuppressed

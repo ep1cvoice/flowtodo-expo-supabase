@@ -500,5 +500,12 @@ export const strings = {
     notificationsOpenSettings: 'Open settings',
     notificationsUnsupported:
       'This browser cannot show notifications (they need HTTPS or localhost).',
+    notificationsAddToHomeScreen: 'Add FlowTodo to your Home Screen to get notifications',
+  },
+
+  // Web Push texts the service worker falls back to (public/sw.js keeps its own copy).
+  push: {
+    fallbackTitle: 'FlowTodo',
+    fallbackBody: 'You have a new notification.',
   },
 };

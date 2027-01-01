@@ -1,3 +1,4 @@
+import { emitNotificationPermissionChange } from '@/features/push/lib/permissionEvents';
 import { strings } from '@/shared/lib/strings';
 import { logger } from '@/shared/lib/logger';
 import type {
@@ -59,7 +60,9 @@ export async function requestPomodoroNotificationPermission(): Promise<Notificat
   try {
     // Chrome stops showing the prompt after it was dismissed a few times; it then resolves
     // with 'default' right away.
-    return await Notification.requestPermission();
+    const state = await Notification.requestPermission();
+    emitNotificationPermissionChange();
+    return state;
   } catch (err) {
     logger.warn('Failed to request notification permission:', (err as Error)?.message ?? err);
     return Notification.permission;

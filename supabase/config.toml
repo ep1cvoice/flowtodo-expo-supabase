@@ -1,0 +1,6 @@
+# Used by `supabase functions deploy` and the local stack. See docs/web-push.md.
+project_id = "flowtodo"
+
+[functions.send-push]
+# Called by pg_cron, which has no user JWT; the function checks the cron secret itself.
+verify_jwt = false

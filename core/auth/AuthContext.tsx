@@ -29,6 +29,7 @@ import { isNetworkError, toastForError } from '@/shared/lib/networkError';
 import { isOnlineNow } from '@/shared/lib/netState';
 import { useOnReconnect } from '@/shared/providers/NetworkContext';
 import { pausePomodoroBeforeLogout } from '@/features/pomodoro/lib/pomodoroLogoutBridge';
+import { removePushSubscription } from '@/features/push/lib/webPush';
 import {
   deleteLocalAccountData,
   requestAccountSync,
@@ -292,6 +293,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await pausePomodoroBeforeLogout();
     // No sync round (or scheduled retry) may outlive the session it belongs to.
     if (userId) await stopAccountSync(userId);
+    // Needs the session, so it comes before signOut.
+    if (userId) await removePushSubscription(userId);
     await clearLastUser();
     pendingCredentialsRef.current = null;
     offlineRestoredRef.current = false;
@@ -360,6 +363,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     await stopAccountSync(userId);
+    await removePushSubscription(userId);
     await supabase.auth.signOut();
     await resetEncryption();
     await forgetAccount(userId, user?.email ?? '');

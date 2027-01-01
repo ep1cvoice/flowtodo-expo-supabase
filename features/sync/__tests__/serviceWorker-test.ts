@@ -1,5 +1,7 @@
 // Node built-ins via require: this project has no @types/node.
 /* eslint-disable @typescript-eslint/no-require-imports */
+import { strings } from '@/shared/lib/strings';
+
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -53,12 +55,19 @@ function loadServiceWorker() {
     };
   };
 
+  const windows: any[] = [];
+
   const sandbox: any = {
     self: {
       location: { origin: ORIGIN },
       addEventListener: (type: string, cb: (event: any) => void) => (listeners[type] = cb),
       skipWaiting: jest.fn(),
-      clients: { claim: jest.fn() },
+      clients: {
+        claim: jest.fn(),
+        matchAll: jest.fn(async () => windows),
+        openWindow: jest.fn(),
+      },
+      registration: { showNotification: jest.fn() },
     },
     caches: {
       open,
@@ -83,7 +92,18 @@ function loadServiceWorker() {
     listeners.fetch({ request, respondWith: (p: Promise<any>) => (result = p) });
     return result ? await result : undefined;
   };
-  return { dispatch, network, stores, listeners };
+  const waitFor = async (type: string, event: Record<string, unknown>) => {
+    let done: Promise<unknown> | undefined;
+    listeners[type]({ ...event, waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+  };
+  const push = (data: unknown) => waitFor('push', { data });
+  const click = async (data?: unknown) => {
+    const notification = { close: jest.fn(), data };
+    await waitFor('notificationclick', { notification });
+    return notification;
+  };
+  return { dispatch, network, stores, listeners, windows, self: sandbox.self, push, click };
 }
 
 const nav = (url: string) => new FakeRequest(url, { mode: 'navigate' });
@@ -151,4 +171,80 @@ it('removes caches of older versions on activate', async () => {
   sw.listeners.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
   await done;
   expect([...sw.stores.keys()]).toEqual(['unrelated']);
+});
+
+const json = (value: unknown) => ({ json: () => value });
+const shown = (sw: ReturnType<typeof loadServiceWorker>) =>
+  sw.self.registration.showNotification.mock.calls[0];
+
+describe('push', () => {
+  it('shows the pushed notification', async () => {
+    const sw = loadServiceWorker();
+    await sw.push(json({ title: 'Done', body: 'Rest', tag: 'pomodoro-end', url: '/pomodoro' }));
+    expect(shown(sw)).toEqual([
+      'Done',
+      expect.objectContaining({
+        body: 'Rest',
+        tag: 'pomodoro-end',
+        silent: false,
+        data: { url: '/pomodoro' },
+      }),
+    ]);
+  });
+
+  it.each([
+    ['no data', null],
+    ['invalid JSON', { json: () => JSON.parse('{') }],
+    ['a non-object', json('text')],
+    ['wrong field types', json({ title: 7, body: {} })],
+  ])('shows a generic notification for %s', async (_name, data) => {
+    const sw = loadServiceWorker();
+    await sw.push(data);
+    expect(shown(sw)).toEqual([
+      strings.push.fallbackTitle,
+      expect.objectContaining({ body: strings.push.fallbackBody, tag: 'pomodoro-end' }),
+    ]);
+  });
+
+  it('is silent while the app is focused, but still shown', async () => {
+    const sw = loadServiceWorker();
+    sw.windows.push({ focused: true, visibilityState: 'visible' });
+    await sw.push(json({ title: 'Done' }));
+    expect(shown(sw)[1]).toEqual(expect.objectContaining({ silent: true }));
+  });
+});
+
+describe('notificationclick', () => {
+  const client = () => ({ focus: jest.fn(), postMessage: jest.fn() });
+
+  it('focuses an open window and asks it to navigate', async () => {
+    const sw = loadServiceWorker();
+    const open = client();
+    sw.windows.push(open);
+    const notification = await sw.click({ url: '/pomodoro' });
+    expect(notification.close).toHaveBeenCalled();
+    expect(open.focus).toHaveBeenCalled();
+    expect(open.postMessage).toHaveBeenCalledWith({
+      type: 'flowtodo:navigate',
+      path: '/pomodoro',
+    });
+    expect(sw.self.clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('opens the path when no window is open', async () => {
+    const sw = loadServiceWorker();
+    await sw.click({ url: '/pomodoro' });
+    expect(sw.self.clients.openWindow).toHaveBeenCalledWith('/pomodoro');
+  });
+
+  it.each([
+    undefined,
+    { url: 'https://evil.test/x' },
+    { url: '//evil.test/x' },
+    { url: 'javascript:alert(1)' },
+  ])('never leaves the origin (%j)', async (data) => {
+    const sw = loadServiceWorker();
+    await sw.click(data);
+    expect(sw.self.clients.openWindow).toHaveBeenCalledWith('/');
+  });
 });

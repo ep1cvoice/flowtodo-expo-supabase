@@ -1,4 +1,5 @@
-/* FlowTodo service worker: lets the web app open without a connection.
+/* FlowTodo service worker: lets the web app open without a connection and shows Web Push
+ * notifications.
  *
  * - Pages (navigations): network first, falling back to the last cached copy; the most
  *   recent page is also kept as a generic shell so any route opens offline (the router runs
@@ -44,15 +45,72 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Tapping the "pomodoro finished" notification brings the app back (or opens it).
+// Web Push. Every push must end in a visible notification: Safari revokes the subscription of
+// a worker that receives pushes silently.
+self.addEventListener('push', (event) => {
+  event.waitUntil(showPush(event));
+});
+
+// This file cannot import shared/lib/strings.ts; serviceWorker-test.ts keeps them identical.
+const PUSH_FALLBACK = { title: 'FlowTodo', body: 'You have a new notification.' };
+/** Shared with the page's own "session finished" notification, so one replaces the other. */
+const PUSH_TAG = 'pomodoro-end';
+
+function readPush(event) {
+  try {
+    const data = event.data && event.data.json();
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+const text = (value, fallback) => (typeof value === 'string' && value ? value : fallback);
+
+async function showPush(event) {
+  const data = readPush(event);
+  let inFront = false;
+  try {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    inFront = windows.some((client) => client.focused && client.visibilityState === 'visible');
+  } catch {
+    // Still show the notification.
+  }
+  await self.registration.showNotification(text(data.title, PUSH_FALLBACK.title), {
+    body: text(data.body, PUSH_FALLBACK.body),
+    tag: text(data.tag, PUSH_TAG),
+    icon: '/apple-touch-icon.png',
+    requireInteraction: true,
+    // An open, focused app rings its own alarm.
+    silent: data.silent === true || inFront,
+    data: { url: data.url },
+  });
+}
+
+/** The path of a same-origin URL, or null for anything else. */
+function sameOriginPath(url) {
+  if (typeof url !== 'string' || !url) return null;
+  try {
+    const parsed = new URL(url, self.location.origin);
+    if (parsed.origin !== self.location.origin) return null;
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    return null;
+  }
+}
+
+// Tapping a notification brings the app back (or opens it) on the page it points to.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const path = sameOriginPath(event.notification.data && event.notification.data.url);
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const open = windows.find((client) => 'focus' in client);
-      if (open) return open.focus();
-      return self.clients.openWindow('/');
+      if (!open) return self.clients.openWindow(path || '/');
+      // The app routes itself: a reload would drop the decryption key held in memory.
+      if (path) open.postMessage({ type: 'flowtodo:navigate', path });
+      return open.focus();
     })()
   );
 });
