@@ -123,6 +123,27 @@ Use `bun run test`, not `bun test`: that one is Bun's own runner, not Jest.
 Stack: **Jest** + **jest-expo** + **@testing-library/react-native**.  
 Current must-have coverage: auth validation (+ login smoke test), network errors, task/Pomodoro mappers, filtered reorder, offline banner.
 
+### E2E
+
+[Playwright](https://playwright.dev) tests in `e2e/` click through the web build against a real local Supabase. CI runs them on every PR.
+
+- `auth`: sign up → log out → log in, also on a new device → tasks decrypt
+- `tasks`: create → edit → complete → reload → everything is still there
+- `offline`: create a task offline → reconnect → it reaches the server
+- `pomodoro`: the Pomodoro screen opens from Settings
+
+To run them locally you need [Docker](https://docs.docker.com/get-docker/) running:
+
+```bash
+bunx playwright install chromium   # once
+bun run e2e:db                     # start the local Supabase and apply the migrations
+bun run e2e:build                  # rebuild after changing app code
+bun run e2e                        # add --ui to watch the steps
+bunx supabase stop                 # when finished
+```
+
+The hosted project from `.env` is never used: the build takes its URL and key from the local Supabase, and the test browser cannot reach any other host.
+
 ## Checks and CI
 
 Run the same checks as CI before opening a PR:
