@@ -19,6 +19,7 @@ import {
   requestAccountSync,
   stopAccountSync,
 } from '@/features/tasks/lib/store/accountLifecycle';
+import { removePushSubscription } from '@/features/push/lib/webPush';
 
 let mockAuthCallback: ((event: string, session: unknown) => Promise<void>) | null = null;
 
@@ -75,6 +76,8 @@ jest.mock('@/features/tasks/lib/store/accountLifecycle', () => ({
   requestAccountSync: jest.fn(),
   stopAccountSync: jest.fn(),
 }));
+
+jest.mock('@/features/push/lib/webPush', () => ({ removePushSubscription: jest.fn() }));
 
 const auth = supabase.auth as any;
 const resolveDek = resolveDekFromPassword as jest.Mock;
@@ -394,6 +397,11 @@ describe('DEK is cleared', () => {
     expect((stopAccountSync as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
       auth.signOut.mock.invocationCallOrder[0]
     );
+    // So is the push subscription: deleting its row needs the session.
+    expect(removePushSubscription).toHaveBeenCalledWith('u1');
+    expect((removePushSubscription as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      auth.signOut.mock.invocationCallOrder[0]
+    );
     expect(auth.signOut).toHaveBeenCalled();
     expect(clearStoredDek).toHaveBeenCalled();
     expect(result.current.dek).toBeNull();
@@ -441,6 +449,9 @@ describe('DEK is cleared', () => {
     expect(clearStoredDek).toHaveBeenCalled();
     expect(result.current.user).toBeNull();
     expect(deleteLocalAccountData).toHaveBeenCalledWith('u1');
+    expect((removePushSubscription as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      auth.signOut.mock.invocationCallOrder[0]
+    );
   });
 });
 
