@@ -19,6 +19,12 @@ jobs:
       - run: bunx tsc --noEmit
       - run: bun run test -- --ci
       - run: bun run lint
+      # The Edge Functions run on Deno and are excluded from the checks above.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --no-lock index.ts handler_test.ts && deno test --no-lock handler_test.ts
+        working-directory: supabase/functions/send-push
       # Advisory for now: currently reports SDK patch drift and icon-package warnings.
       - run: bunx expo-doctor
         continue-on-error: true

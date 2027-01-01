@@ -1,0 +1,8 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.118.0",
+    "web-push": "npm:web-push@4.0.0",
+    "@std/assert": "jsr:@std/assert@1.0.14"
+  }
+}
