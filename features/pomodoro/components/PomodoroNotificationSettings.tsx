@@ -4,6 +4,7 @@ import { useNotificationPermission } from '@/features/pomodoro/lib/useNotificati
 import { useExactAlarmPermission } from '@/features/pomodoro/lib/useExactAlarmPermission';
 import { describeNotificationPermission } from '@/features/pomodoro/lib/notificationPermissionView';
 import { useNotificationPrefs } from '@/features/pomodoro/lib/notifications/preferences';
+import { needsHomeScreenInstall } from '@/features/push/lib/webPush';
 import { isWeb } from '@/shared/lib/platform';
 import { strings } from '@/shared/lib/strings';
 
@@ -25,7 +26,12 @@ export default function PomodoroNotificationSettings() {
     ? { text: strings.pomodoro.notificationsTurnedOff, action: null }
     : late
       ? { text: strings.pomodoro.exactAlarmOff, action: 'exactAlarm' as const }
-      : describeNotificationPermission(state, promptSuppressed, isWeb);
+      : describeNotificationPermission(
+          state,
+          promptSuppressed,
+          isWeb,
+          needsHomeScreenInstall()
+        );
 
   const action =
     view.action === 'request'

@@ -13,6 +13,7 @@ import {
   resetNotificationPrefsForTests,
   setNotificationPrefs,
 } from '@/features/pomodoro/lib/notifications/preferences';
+import { needsHomeScreenInstall } from '@/features/push/lib/webPush';
 import { strings } from '@/shared/lib/strings';
 
 jest.mock('@/features/pomodoro/lib/notifications', () => ({
@@ -21,6 +22,7 @@ jest.mock('@/features/pomodoro/lib/notifications', () => ({
   getExactAlarmPermission: jest.fn(),
   requestExactAlarmPermission: jest.fn(),
 }));
+jest.mock('@/features/push/lib/webPush', () => ({ needsHomeScreenInstall: jest.fn(() => false) }));
 let mockIsWeb = true;
 jest.mock('@/shared/lib/platform', () => {
   const actual =
@@ -86,6 +88,13 @@ it('says so when the browser has no notifications', async () => {
   getPermission.mockResolvedValue('unsupported');
   const { findByText } = await render(<PomodoroNotificationSettings />);
   expect(await findByText(strings.pomodoro.notificationsUnsupported)).toBeTruthy();
+});
+
+it('asks to add the app to the Home Screen in an iOS browser tab', async () => {
+  getPermission.mockResolvedValue('unsupported');
+  (needsHomeScreenInstall as jest.Mock).mockReturnValueOnce(true);
+  const { findByText } = await render(<PomodoroNotificationSettings />);
+  expect(await findByText(strings.pomodoro.notificationsAddToHomeScreen)).toBeTruthy();
 });
 
 it('points to Settings when notifications are turned off there', async () => {
