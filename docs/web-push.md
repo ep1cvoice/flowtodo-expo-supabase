@@ -45,8 +45,12 @@ Use a real address in `VAPID_SUBJECT` (Apple rejects placeholders such as `local
 
 ### 3. Database
 
+CLI 3.x targets the local stack unless told otherwise, hence `--remote`. The dry run must list
+only migrations you expect to apply.
+
 ```sh
-supabase db push
+supabase db push --remote --dry-run
+supabase db push --remote
 ```
 
 The migration enables `pg_cron` and `pg_net` and schedules two jobs. Then add the two Vault
