@@ -175,6 +175,68 @@ export type Database = {
         }
         Relationships: []
       }
+      push_deliveries: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: number
+          p256dh: string
+          pomodoro_enabled: boolean
+          sound: boolean
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: number
+          p256dh: string
+          pomodoro_enabled?: boolean
+          sound?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: number
+          p256dh?: string
+          pomodoro_enabled?: boolean
+          sound?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tags: {
         Row: {
           color: string
@@ -309,6 +371,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_due_pushes: {
+        Args: never
+        Returns: {
+          auth: string
+          dedupe_key: string
+          endpoint: string
+          p256dh: string
+          sound: boolean
+          subscription_id: number
+        }[]
+      }
+      dispatch_due_pushes: { Args: never; Returns: undefined }
+      due_pomodoro_pushes: {
+        Args: never
+        Returns: {
+          auth: string
+          dedupe_key: string
+          endpoint: string
+          p256dh: string
+          sound: boolean
+          subscription_id: number
+        }[]
+      }
       delete_own_account: { Args: never; Returns: undefined }
       reorder_tasks: { Args: { p_items: Json }; Returns: undefined }
       seed_demo_data: {
