@@ -1,4 +1,6 @@
 import { Buffer } from 'buffer';
+import PushSync from '@/features/push/components/PushSync';
+import { usePushNavigation } from '@/features/push/components/usePushNavigation';
 import ReconnectRefresh from '@/features/sync/ReconnectRefresh';
 import { Pbkdf2WebView } from '@/core/auth/Pbkdf2WebView';
 import AppSplash from '@/shared/ui/AppSplash';
@@ -62,6 +64,8 @@ export default function RootLayout() {
 					<AuthProvider>
 						<ThemeProvider>
 							<Pbkdf2WebView />
+							{/* Outside the gate: also runs on the lock screen. */}
+							<PushSync />
 							<UnlockGate>
 								<ToastProvider>
 									<TasksProvider>
@@ -83,6 +87,7 @@ export default function RootLayout() {
 
 function RootNavigation() {
 	const { isDark } = useTheme();
+	usePushNavigation();
 
 	return (
 		<View style={styles.root} collapsable={false}>
